@@ -1,2 +1,3 @@
-# biramon
-Game for Naveki Bar Mitzva
+# Biramon!
+
+משחק לבר מצווה של נוה.

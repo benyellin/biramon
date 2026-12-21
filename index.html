@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Biramon!</title>
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<script src="leaflet/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1f3fb8;--deep:#132a7a;--gold:#ffc94a;--red:#ff4d5e;--ink:#17182b;--paper:#fffaf0}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.4 Fredoka,Arial,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#app{position:relative;max-width:520px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--blue);overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:var(--blue);color:#fff;z-index:5;border-bottom:4px solid var(--gold)}
+header h1{font-size:21px;margin:0;flex:1;line-height:1.05}
+header h1 small{display:block;font-size:13px;font-weight:400;opacity:.85}
+.hlogo{height:38px;display:block}
+.logo{width:min(88%,380px);margin:4px 0 2px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));flex:none}
+.pill{background:rgba(255,255,255,.16);border-radius:99px;padding:4px 12px;font-weight:700;font-size:17px;white-space:nowrap}
+#field{position:relative;flex:1;overflow:hidden}
+#map{position:absolute;inset:0;background:#cfe8c8}
+#gps{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:500;background:var(--red);color:#fff;border-radius:12px;padding:2px 12px;font-weight:600;font-size:14px;white-space:nowrap}
+#gps:empty{display:none}
+.pmk{background:none;border:0}
+.pmk .ph{width:58px;height:58px;border-radius:50%;background-size:cover;background-position:center;border:4px solid var(--c,#fff);box-shadow:0 4px 0 rgba(0,0,0,.25);animation:bob 1.6s ease-in-out infinite}
+.pmk.near .ph{outline:5px solid #3ddc5a;outline-offset:2px}
+.pmk.leg .ph{box-shadow:0 0 18px 6px var(--gold)}
+.pmk .dot{display:block;width:18px;height:18px;margin:24px;border-radius:50%;background:var(--blue);border:3px solid #fff;opacity:.7}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+footer{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:var(--blue);z-index:5}
+.btn{flex:1;min-height:52px;border-radius:16px;background:var(--gold);color:var(--ink);font-weight:700;font-size:18px;box-shadow:0 4px 0 #c79400;padding:0 12px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #c79400}
+.btn.alt{background:#fff;box-shadow:0 4px 0 #b9c3e8}
+.prog{flex:1.3;display:flex;flex-direction:column;justify-content:center;color:#fff;font-size:14px;line-height:1.25}
+.bar{height:10px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--gold);border-radius:9px;transition:width .4s}
+.ov{position:absolute;inset:0;z-index:1000;display:none;flex-direction:column;align-items:center;padding:20px 18px;text-align:center;overflow-y:auto}
+.ov.on{display:flex}
+#start{background:linear-gradient(var(--deep),var(--blue));color:#fff;justify-content:flex-start}
+#start h2{font-size:52px;margin:10px 0 0;line-height:1.05;color:var(--gold);text-shadow:0 4px 0 var(--red)}
+#start .sub{font-size:18px;margin:0 0 6px}
+.story{background:rgba(255,255,255,.1);border-radius:18px;padding:14px;text-align:right;max-width:380px;font-size:16px}
+.story p{margin:0 0 8px}.story p:last-child{margin:0}
+.round{width:120px;height:120px;border-radius:50%;object-fit:cover;border:5px solid var(--gold);margin:6px 0 12px;flex:none}
+#start input{width:min(100%,320px);font:inherit;font-size:20px;padding:12px 16px;border-radius:14px;border:3px solid var(--gold);text-align:center;margin:14px 0 10px}
+#start .btn{flex:none;width:min(100%,320px)}
+#battle{background:radial-gradient(circle at 50% 28%,color-mix(in srgb,var(--c2,#5b7cff) 55%,transparent),transparent 60%),var(--paws),linear-gradient(#0d1b4f,#132a7a);color:#fff;justify-content:center;gap:4px}
+:root{--paws:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%23ffffff' fill-opacity='.06'%3E%3Cellipse cx='22' cy='30' rx='7' ry='6'/%3E%3Ccircle cx='13' cy='20' r='3'/%3E%3Ccircle cx='19' cy='16' r='3'/%3E%3Ccircle cx='26' cy='16' r='3'/%3E%3Ccircle cx='32' cy='20' r='3'/%3E%3Cellipse cx='67' cy='72' rx='7' ry='6'/%3E%3Ccircle cx='58' cy='62' r='3'/%3E%3Ccircle cx='64' cy='58' r='3'/%3E%3Ccircle cx='71' cy='58' r='3'/%3E%3Ccircle cx='77' cy='62' r='3'/%3E%3C/g%3E%3C/svg%3E")}
+.tcard{position:relative;width:min(84vw,320px);padding:7px;border-radius:22px;background:linear-gradient(135deg,#fff3b0,#d4a017 25%,#fff7c8 45%,#b8860b 65%,#ffe27a 85%,#c99a1a);box-shadow:0 10px 30px rgba(0,0,0,.45);overflow:hidden;flex:none;animation:pop .45s}
+.tin{border-radius:16px;padding:10px 12px 12px;background:linear-gradient(160deg,color-mix(in srgb,var(--c,#5b7cff) 85%,#fff),color-mix(in srgb,var(--c,#5b7cff) 70%,#000));display:flex;flex-direction:column;align-items:center}
+.thead{width:100%;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-bottom:8px}
+.tlogo{height:34px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4))}
+#tno{background:rgba(0,0,0,.28);border-radius:99px;padding:1px 10px}
+.tcard .bph{width:76%;border:6px solid #ffd86b;box-shadow:0 0 0 3px rgba(0,0,0,.2),0 6px 16px rgba(0,0,0,.35)}
+.cap{margin-top:10px;background:rgba(0,0,0,.3);border:2px solid #ffd86b;border-radius:12px;padding:6px 12px;font-weight:700;font-size:18px;line-height:1.2}
+.shine{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.45) 45%,rgba(255,255,255,.08) 52%,transparent 60%);background-size:250% 100%;animation:shine 3.2s ease-in-out infinite;mix-blend-mode:overlay}
+@keyframes shine{0%{background-position:130% 0}60%,100%{background-position:-60% 0}}
+.bph{width:min(56vw,220px);aspect-ratio:1;border-radius:50%;object-fit:cover;border:7px solid var(--c,#fff);box-shadow:0 0 0 6px rgba(255,255,255,.15);flex:none}
+.bph.hit{animation:hit .6s}
+.bph.got{animation:got .8s ease-in forwards}
+.bph.gone{animation:gone .7s ease-in forwards}
+@keyframes hit{20%,60%{transform:translateX(-12px) rotate(-6deg)}40%,80%{transform:translateX(12px) rotate(6deg)}}
+@keyframes got{to{transform:scale(0) rotate(400deg);opacity:0}}
+@keyframes gone{to{transform:translate(140%,-60%) scale(.4);opacity:0}}
+.atk{background:var(--red);color:#fff;font-weight:700;border-radius:14px;padding:6px 14px;margin:12px 0 4px;font-size:18px;animation:pop .4s}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.q{font-size:20px;font-weight:600;margin:10px 0}
+.ans{display:grid;gap:8px;width:min(100%,380px)}
+.ans button{min-height:50px;border-radius:14px;background:#fff;color:var(--ink);font-weight:600;font-size:17px;padding:6px 12px;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.ans button.ok{background:#3ddc5a;color:#fff}
+.ans button.no{background:var(--red);color:#fff}
+.res{font-size:26px;font-weight:700;min-height:36px;margin-top:10px}
+#bira{background:#2a0d12;color:#fff;justify-content:center}
+#bira h3{font-size:34px;margin:6px 0;color:var(--red)}
+#biph.tap{cursor:pointer;touch-action:manipulation}
+#biph.bump{animation:bump .15s}
+@keyframes bump{50%{transform:scale(.9) rotate(-4deg)}}
+#bira .q{font-size:26px}
+.timer{width:min(100%,380px);height:10px;background:rgba(255,255,255,.2);border-radius:9px;overflow:hidden;margin:8px 0}
+.timer i{display:block;height:100%;background:var(--gold);width:100%}
+#end{background:radial-gradient(circle at 50% 35%,rgba(255,201,74,.35),transparent 60%),var(--paws),linear-gradient(#0d1b4f,#132a7a);color:#fff;justify-content:flex-start}
+#end h2{color:var(--gold)!important}
+#end .arow{background:transparent}
+#dex{background:var(--paws),linear-gradient(#0d1b4f,#132a7a);color:#fff;justify-content:flex-start}
+#dex h2{color:var(--gold)!important}
+#dex .sub{color:#cfd8ff!important}
+#dex .arow{background:#132a7a}
+#dex h2,#end h2{margin:4px 0 2px;font-size:30px;color:var(--blue)}
+#dex .sub{margin:0 0 12px;color:#555}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%}
+.card{position:relative;border-radius:14px;padding:4px;background:linear-gradient(135deg,#fff3b0,#d4a017 30%,#fff7c8 50%,#b8860b 75%,#ffe27a);display:flex;flex-direction:column;align-items:stretch;font-size:13px;font-weight:700;color:#fff}
+.card .ci{border-radius:10px;padding:6px 4px 8px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 85%,#fff),color-mix(in srgb,var(--c) 65%,#000));display:flex;flex-direction:column;align-items:center;gap:4px;height:100%}
+.card .cn{align-self:flex-start;background:rgba(0,0,0,.3);border-radius:99px;padding:0 7px;font-size:11px}
+.card.no{background:linear-gradient(135deg,#8a8fa8,#4b5070)}
+.card.no .ci{background:#2a3160}
+.card img{width:82%;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid #ffd86b}
+.card.no img{border-color:#6b7090}
+.card.no img{filter:grayscale(1) blur(5px) brightness(.6)}
+.card span{line-height:1.2;text-align:center}
+.det{display:none;margin:0 0 12px;background:#fff;color:var(--ink);border-radius:18px;padding:14px;border:4px solid var(--c,var(--gold));width:100%}
+.det.on{display:block}
+.det img{width:130px;height:130px;border-radius:50%;object-fit:cover}
+.det h4{margin:4px 0 0;font-size:24px}
+.det p{margin:4px 0 0;color:#444}
+.arow{display:flex;gap:10px;width:100%;margin-top:14px;position:sticky;bottom:0;padding:10px 0;background:var(--paper)}
+#end .frame{position:relative;border-radius:22px;padding:7px;width:100%;background:linear-gradient(135deg,#fff3b0,#d4a017 25%,#fff7c8 45%,#b8860b 65%,#ffe27a 85%,#c99a1a);overflow:hidden}
+#end .fin{border-radius:16px;padding:14px;background:linear-gradient(160deg,#ff6b7a,#a4133c)}
+#end .who{font-size:40px;font-weight:700;color:var(--gold);margin:2px 0;line-height:1.1;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+#end .ph{width:200px;height:200px;border-radius:50%;object-fit:cover;border:6px solid var(--gold)}
+#end .row{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:10px}
+#end .row img{width:13%;aspect-ratio:1;border-radius:50%;object-fit:cover}
+#end .prize{background:var(--gold);color:var(--ink);border-radius:14px;padding:10px;font-weight:700;font-size:20px;margin-top:12px}
+#toast{position:absolute;top:76px;left:50%;transform:translate(-50%,-30px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-weight:600;z-index:1100;opacity:0;transition:.3s;pointer-events:none;width:max-content;max-width:90%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.conf{position:absolute;width:10px;height:14px;top:35%;left:50%;z-index:1050;pointer-events:none;animation:conf 1.2s ease-out forwards}
+@keyframes conf{to{transform:translate(var(--x),var(--y)) rotate(720deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><img class="hlogo" src="img/logo-s.png" alt="Biramon!"><small id="hi"></small></h1>
+    <span class="pill" id="cnt">0</span>
+  </header>
+  <div id="field"><div id="map"></div><div id="gps"></div></div>
+  <footer>
+    <div class="prog"><span id="pg">מחכה ל-GPS...</span><div class="bar"><i id="pb" style="width:0"></i></div></div>
+    <button class="btn" id="db">נוה-דקס</button>
+  </footer>
+
+  <div class="ov on" id="start">
+    <img class="logo" src="img/logo.png" alt="Biramon!">
+    <img class="round" src="img/bira-lawn.jpg" alt="בירה">
+    <div class="story">
+      <p>בזמן שכולנו היינו בבית הכנסת, בירה גנבה תמונות מהמצגת ופיזרה אותן בפארק השחר.</p>
+      <p><b>המשימה:</b> להשלים את כל 12 התמונות בנוה-דקס ולהחזיר אותן לבר מצווה.</p>
+      <p>מי שיצליח לתפוס את כולן יקבל פרס!</p>
+    </div>
+    <input id="nm" maxlength="16" placeholder="איך קוראים לך?" autocomplete="off">
+    <button class="btn" id="go">צאו לציד</button>
+  </div>
+
+  <div class="ov" id="battle">
+    <div class="tcard" id="tc">
+      <div class="tin">
+        <div class="thead"><img class="tlogo" src="img/logo-s.png" alt="Biramon!"><span id="tno"></span></div>
+        <img class="bph" id="bph" alt="">
+        <div class="cap" id="bcap"></div>
+      </div>
+      <div class="shine"></div>
+    </div>
+    <div class="q" id="bq"></div>
+    <div class="ans" id="bans"></div>
+    <div class="res" id="bres"></div>
+  </div>
+
+  <div class="ov" id="bira">
+    <img class="bph" id="biph" src="img/bira-attack.jpg" alt="בירה" style="--c:var(--red)">
+    <h3 id="bih">בירה תוקפת!</h3>
+    <div id="bitx"></div>
+    <div class="timer"><i id="biti"></i></div>
+    <div class="q" id="biq"></div>
+    <div class="ans" id="bians"></div>
+    <div class="res" id="bires"></div>
+  </div>
+
+  <div class="ov" id="dex">
+    <h2>הנוה-דקס של <span id="dn"></span></h2>
+    <p class="sub" id="ds"></p>
+    <div class="det" id="det"></div>
+    <div class="grid" id="grid"></div>
+    <div class="arow"><button class="btn alt" id="rs" style="flex:.7">התחלה מחדש</button><button class="btn" id="dc">חזרה לציד</button></div>
+  </div>
+
+  <div class="ov" id="end">
+    <img class="logo" src="img/logo.png" alt="Biramon!" style="width:min(70%,280px)">
+    <h2>כל התמונות חזרו!</h2>
+    <div class="frame"><div class="fin">
+      <img class="ph" src="img/bira-nave.jpg" alt="נוה ובירה">
+      <div>תעודת צייד/ת Biramon מוענקת ל</div>
+      <div class="who" id="ew"></div>
+      <div>שהחזיר/ה את כל התמונות שבירה גנבה מהמצגת</div>
+      <div class="row" id="er"></div>
+      <div class="prize">הראו את המסך הזה וקבלו פרס!</div>
+    </div><div class="shine"></div></div>
+    <div class="arow"><button class="btn" id="ec">חזרה למפה</button></div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+
+/* ---------- content ---------- */
+// cards approved with Ben (see review/cards.md). First answer is the right one; answers are shuffled on screen.
+// all:1 = every answer is right and the player must tap all of them.
+const T=[
+ {id:'egg',img:'dan',cap:'נוה בגרסת ביצת הפתעה',c:'#2d6a4f',q:'מה נוה עושה כשאף אחד לא רואה?',a:['שוכב על הרצפה ומשחק עם בירה','שר בקולי קולות מול המראה','מדבר עם עצמו במבטא בריטי','מנסה לאפות עוגה בלי מתכון']},
+ {id:'helmet',img:'card4',cap:'קולט מחשבות בתדר גבוה',c:'#5e60ce',q:'אם נוה היה גיבור-על, הכוח שלו היה כמו של...',a:['פרופסור X','גמביט','דוקטור דום','ת\'ור']},
+ {id:'chess',img:'yissachar',cap:'חושב שלושה מהלכים קדימה',c:'#6c757d',q:'על איזה משחק נוה חורש?',a:['פורטנייט','מיינקראפט','רובלוקס','בראול סטארס']},
+ {id:'bed',img:'yosef',cap:'שבת, 11:58. עוד חמש דקות',c:'#9d4edd',q:'עד מתי נוה מסוגל לישון בשבת?',a:['בערך 12 בצהריים','בערך 7 בבוקר','בערך 9 בבוקר','בערך 4 אחר הצהריים']},
+ {id:'ido',img:'card7',cap:'האח הגדול שומר עליו (בינתיים)',c:'#e63946',q:'השלימו את המשפט: "אל תדאג עידו, אני ממש טוב..."',a:['במיינקראפט','בשחמט','בכדורגל','בטניס']},
+ {id:'medal',img:'nave',cap:'אלוף העולם בחיוכים',c:'#d4a017',q:'באיזו פרשה נוה עולה לתורה?',a:['ויחי','בראשית','נח','לך לך']},
+ {id:'pizza',img:'card9',cap:'השף נוה מציג: זה לא סושי',c:'#ff7b00',q:'מה נוה הכי אוהב לאכול?',a:['סושי','פיצה','שניצל','המבורגר']},
+ {id:'bira',img:'bira-ball',cap:'בירה מאתגרת אותך!',c:'#ff4d5e',q:'מה בירה הכי אוהבת "לאכול"?',a:['גרביים של נוה','ספרים מהמדף התחתון','שקיות מהסופר','נעליים'],all:1},
+ {id:'shock',img:'reuven',cap:'כשמישהו מגיש לו פטריות',c:'#2a9df4',q:'מה נוה לא יאכל בחיים?',a:['פטריות','ברוקולי','חצילים','עגבניות']},
+ {id:'japan',img:'zevulun',cap:'מתאמן על סושי לקראת הטיסה',c:'#e5383b',q:'לאיזה מקום נוה הכי רוצה לטוס?',a:['יפן','אמריקה','תאילנד','איטליה']},
+ {id:'math',img:'yehuda',cap:'כבר יודע מה תענו',c:'#3a86ff',q:'איך נוה פותר תרגילים במתמטיקה?',a:['הוא לא פותר, הוא יודע את התשובה לפני שקרא','מעתיק בשקט מהחבר שיושב לידו בכיתה','שואל את בירה, והיא נובחת את התשובה','נרדם באמצע התרגיל ופותר אותו בחלום']},
+ {id:'vav',img:'baby',cap:'נ-ו-ו-ה או נ-ו-ה? תחליטו כבר',c:'#06d6a0',q:'עם כמה ווים נוה נולד?',a:['שתיים','אחת','שלוש','נוה לא נולד, הוא תמיד היה']},
+];
+const N=T.length,byId=Object.fromEntries(T.map(t=>[t.id,t]));
+// questions for the "Bira attacks" event
+const BQ=[
+ ['בת כמה בירה?',['שנה וחודשיים','חצי שנה','שלוש שנים','חמש שנים']],
+ ['מאיזה גזע בירה?',['כלב מים פורטוגזי','פודל צרפתי ענק','רועה גרמני שחור','לברדור מתולתל']],
+ ['מה בירה עושה כשמגיעים הביתה?',['מביאה לכם נעל בפה','נובחת על הדלת בלי הפסקה','מתחבאת מתחת לספה בסלון','קופצת עליכם ומלקקת']],
+ ['מה המזל של בירה?',['עקרב','אריה','דגים','תאומים']],
+];
+const TAPS=15;
+
+/* ---------- game config ---------- */
+const POINTS=[
+ [32.1544247,34.8928111,'אנדרטה'],[32.1542711,34.8922891,'כניסה לספריה'],[32.1543395,34.8916903,'מאחורי הספריה'],
+ [32.1539566,34.8910882,'משעול הגפנים'],[32.1536299,34.8919270,'הכניסה מהדרור'],[32.1536523,34.8924789,'כיכר'],
+ [32.1532773,34.8927317,'מתחם כושר'],[32.1526693,34.8925563,'הקצה הדרומי'],[32.1528456,34.8912514,'שביל מסתורי'],
+ [32.1521385,34.8913229,'הדרך לצופים']].map(([lat,lng,name])=>({lat,lng,name}));
+const RADIUS=22,SLOT=2*60*1000,ACTIVE=6,BIRA_P=.22;
+const TEST=/[?&]test/.test(location.search); // ?test: tap the map to move yourself
+
+/* ---------- state ---------- */
+const KEY='shivtimon-v1';
+let S={name:'',caught:{},got:{},tries:{},done:false,start:0};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>S);
+const nCaught=()=>T.filter(t=>S.caught[t.id]).length;
+
+/* ---------- helpers ---------- */
+const img=id=>`img/${id}.jpg`;
+let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
+let ac;function beep(f,d=.12,type='sine'){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function confetti(){for(let i=0;i<28;i++){const c=document.createElement('i');c.className='conf';c.style.background=['#ff4d5e','#ffc94a','#fff','#5b7cff','#3ddc5a'][i%5];c.style.setProperty('--x',(Math.random()*360-180)+'px');c.style.setProperty('--y',(Math.random()*-320+80)+'px');$('app').appendChild(c);setTimeout(()=>c.remove(),1300)}}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function hud(){const n=nCaught();$('cnt').textContent=`${n}/${N}`;$('pb').style.width=(n/N*100)+'%';$('hi').textContent=S.name?`הצייד/ת: ${S.name}`:''}
+// renders a question into box; done(ok) is called once
+function ask([q,opts],box,done){
+  const right=opts[0];
+  box.innerHTML='';let locked=false;
+  const reveal=()=>[...box.children].forEach(x=>{if(x.textContent===right)x.classList.add('ok')});
+  shuffle(opts).forEach(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{
+    if(locked)return;locked=true;const ok=o===right;b.classList.add(ok?'ok':'no');if(!ok)reveal();done(ok)};box.appendChild(b)});
+  return {q,lock:()=>{locked=true;reveal()}};
+}
+
+/* ---------- map + gps ---------- */
+let me=null,map=null,meMk=null,meAcc=null,mks=[],busy=true;
+const hash=(a,b)=>{let h=(a*73856093)^(b*19349663);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296};
+const slotNow=()=>Math.floor(Date.now()/SLOT);
+function dist(a,b){const R=6371000,t=Math.PI/180,dl=(b.lat-a.lat)*t,dg=(b.lng-a.lng)*t,x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+// same schedule on every phone: everyone sees the same tribe at the same point
+function state(){
+  const slot=slotNow(),order=POINTS.map((_,i)=>[i,hash(slot,i)]).sort((a,b)=>a[1]-b[1]).slice(0,ACTIVE).map(x=>x[0]);
+  return POINTS.map((p,i)=>{
+    let t=null;const k=order.indexOf(i);
+    if(k>=0)t=T[Math.floor(hash(slot,i+77)*N)];
+    const key=slot+':'+i;
+    return {i,p,t:S.got[key]?null:t,key,left:SLOT-(Date.now()%SLOT)};
+  });
+}
+const icon=(html,cls)=>L.divIcon({html,className:'pmk '+cls,iconSize:[66,66],iconAnchor:[33,33]});
+function initMap(){
+  if(map||!window.L)return;
+  map=L.map('map',{zoomControl:false}).fitBounds(POINTS.map(p=>[p.lat,p.lng]),{padding:[45,45]});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+  POINTS.forEach(p=>L.circle([p.lat,p.lng],{radius:RADIUS,color:'#1f3fb8',weight:2,fillOpacity:.08,interactive:false}).addTo(map));
+  if(TEST)map.on('click',e=>onPos({coords:{latitude:e.latlng.lat,longitude:e.latlng.lng,accuracy:5}}));
+  draw();setInterval(draw,2000);
+}
+function draw(){
+  if(!map)return;
+  const st=state();
+  st.forEach(s=>{
+    const near=me&&dist(me,s.p)<=RADIUS;
+    const html=s.t?`<div class="ph" style="background-image:url(${img(s.t.img)});--c:${s.t.c}"></div>`:'<span class="dot"></span>';
+    const cls=near?'near':'';
+    if(!mks[s.i]){mks[s.i]=L.marker([s.p.lat,s.p.lng],{icon:icon(html,cls)}).addTo(map);mks[s.i].on('click',()=>tap(s.i))}
+    else if(mks[s.i]._h!==html+cls)mks[s.i].setIcon(icon(html,cls));
+    mks[s.i]._h=html+cls;
+  });
+  const live=st.filter(s=>s.t),min=Math.ceil(st[0].left/60000);
+  if(!me)$('pg').textContent='מחכה ל-GPS...';
+  else if(!live.length)$('pg').textContent=`אין כאן תמונות כרגע. חדשות בעוד ${min} דק'`;
+  else{const [s,d]=live.map(s=>[s,dist(me,s.p)]).sort((a,b)=>a[1]-b[1])[0];
+    $('pg').textContent=d<=RADIUS?'יש כאן תמונה! לחצו עליה':`תמונה הכי קרובה: ${Math.round(d)} מ' · מתחלפות בעוד ${min} דק'`}
+}
+function tap(i){
+  if(busy)return;
+  const s=state()[i];
+  if(!s.t)return toast('אין כאן כלום כרגע');
+  if(!me)return toast('מחכים למיקום שלך...');
+  const d=dist(me,s.p);
+  if(d>RADIUS)return toast(`צריך להתקרב! עוד ${Math.round(d-RADIUS)} מטר`);
+  battle(s.t,s.key);
+}
+function onPos(p){
+  me={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};
+  if(!map)initMap();
+  if(!meMk){meMk=L.circleMarker([me.lat,me.lng],{radius:9,color:'#fff',weight:3,fillColor:'#1f3fb8',fillOpacity:1,interactive:false}).addTo(map);meAcc=L.circle([me.lat,me.lng],{radius:me.acc,weight:0,fillColor:'#1f3fb8',fillOpacity:.12,interactive:false}).addTo(map)}
+  else{meMk.setLatLng([me.lat,me.lng]);meAcc.setLatLng([me.lat,me.lng]).setRadius(me.acc)}
+  $('gps').textContent=me.acc>30?`GPS חלש (±${Math.round(me.acc)} מ')`:'';
+  draw();
+}
+function onErr(e){$('gps').textContent=e.code===1?'צריך לאשר גישה למיקום בהגדרות':'מחפש מיקום... צאו לשטח פתוח'}
+function startGps(){initMap();if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});else onErr({code:2})}
+
+/* ---------- battle ---------- */
+function battle(t,key){
+  busy=true;
+  const ov=$('battle'),k=T.indexOf(t)+1;ov.style.setProperty('--c2',t.c);
+  $('tc').style.setProperty('--c',t.c);$('tno').textContent=`#${k}/${N}`;$('bcap').textContent=t.cap;
+  const ph=$('bph');ph.src=img(t.img);ph.style.setProperty('--c',t.c);ph.className='bph';
+  $('bres').textContent=S.caught[t.id]?'כבר יש לך אותה, אבל אפשר שוב':'';
+  $('bq').textContent=t.q;
+  const box=$('bans');box.innerHTML='';let done=false,left=t.a.length;
+  const finish=ok=>{
+    if(done)return;done=true;S.got[key]=1;
+    if(ok){
+      const first=!S.caught[t.id];S.caught[t.id]=1;save();
+      ph.className='bph got';$('bres').textContent=t.all?'בירה אוכלת הכול! נתפס 🎉':(first?'נתפס! 🎉':'שוב אצלך!');confetti();beep(784);setTimeout(()=>beep(1047,.2),120);
+      setTimeout(()=>{ov.classList.remove('on');hud();after(t,first)},1700);
+    }else{
+      save();ph.className='bph gone';$('bres').textContent='בירה חטפה אותה! נסו שוב בפעם הבאה';beep(220,.3,'sawtooth');
+      setTimeout(()=>{ov.classList.remove('on');busy=false;draw()},2400);
+    }};
+  shuffle(t.a).forEach(o=>{const b=document.createElement('button');b.textContent=o;b.onclick=()=>{
+    if(done||b.classList.contains('ok'))return;
+    if(t.all){b.classList.add('ok');beep(660,.08);if(--left)$('bres').textContent='עוד משהו?';else finish(true);return}
+    const ok=o===t.a[0];b.classList.add(ok?'ok':'no');
+    if(!ok)[...box.children].forEach(x=>{if(x.textContent===t.a[0])x.classList.add('ok')});
+    finish(ok)};box.appendChild(b)});
+  ov.classList.add('on');ov.scrollTop=0;beep(520);beep(780,.15);
+  setTimeout(()=>ph.classList.add('hit'),450);
+}
+function after(t,first){
+  const n=nCaught();
+  if(n===N&&first){S.done=true;S.doneAt=Date.now();save();return showEnd()}
+  if(n>=3&&n<N&&Math.random()<BIRA_P)return biraAttack();
+  if(first)toast('התמונה נכנסה לנוה-דקס!');
+  busy=false;draw();
+}
+
+/* ---------- bira ---------- */
+let biraT;
+function biraAttack(){
+  const tap=Math.random()<.5; // half the time a tapping game, half a question about Bira
+  $('biph').src='img/bira-attack.jpg';$('bih').textContent='בירה תוקפת!';$('bires').textContent='';$('bians').innerHTML='';
+  $('bitx').textContent=tap?`בירה חטפה תמונה מהנוה-דקס שלך! לחצו עליה ${TAPS} פעמים תוך 10 שניות כדי שתשחרר אותה:`:'בירה חטפה תמונה מהנוה-דקס שלך ורצה לקבור אותה! ענו תוך 10 שניות כדי להציל אותה:';
+  const ti=$('biti');ti.style.transition='none';ti.style.width='100%';
+  let over=false,n=0;const ph=$('biph');
+  const end=ok=>{if(over)return;over=true;clearTimeout(biraT);ph.onclick=null;ph.classList.remove('tap');ti.style.transition='none';
+    if(ok){$('bires').textContent='הצלתם את התמונה!';beep(880);beep(1320,.15)}
+    else{const owned=T.filter(t=>S.caught[t.id]),v=owned[Math.floor(Math.random()*owned.length)];if(v){delete S.caught[v.id];save()}
+      ph.src='img/bira-ball.jpg';$('bih').textContent='אוי לא!';$('bires').textContent='בירה קברה את התמונה. צריך לתפוס אותה שוב';beep(180,.4,'sawtooth')}
+    setTimeout(()=>{$('bira').classList.remove('on');hud();busy=false;draw()},2600)};
+  let lock=()=>{};
+  if(tap){
+    $("biq").textContent=`0 מתוך ${TAPS}`;ph.classList.add('tap');
+    ph.onclick=()=>{if(over)return;n++;$("biq").textContent=`${n} מתוך ${TAPS}`;beep(400+n*40,.06);ph.classList.remove('bump');void ph.offsetWidth;ph.classList.add('bump');if(n>=TAPS)end(true)};
+  }else{
+    const a=ask(BQ[Math.floor(Math.random()*BQ.length)],$('bians'),end);$('biq').textContent=a.q;lock=a.lock;
+  }
+  $('bira').classList.add('on');beep(300,.2,'square');setTimeout(()=>beep(300,.2,'square'),250);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ti.style.transition='width 10s linear';ti.style.width='0'}));
+  biraT=setTimeout(()=>{lock();end(false)},10000);
+}
+
+/* ---------- dex ---------- */
+function dex(sel){
+  busy=true;$('dn').textContent=S.name;$('ds').textContent=`${nCaught()} מתוך ${N} תמונות`;
+  $('grid').innerHTML=T.map((t,i)=>{const k=S.caught[t.id];return `<button class="card ${k?'':'no'}" data-id="${t.id}" style="--c:${t.c}"><div class="ci"><span class="cn" dir="ltr">#${i+1}</span><img src="${img(t.img)}" alt=""><span>${k?t.cap:'???'}</span></div></button>`}).join('');
+  const d=$('det');
+  if(sel){const t=byId[sel],k=S.caught[sel];d.style.setProperty('--c',t.c);
+    d.innerHTML=k?`<img src="${img(t.img)}" alt=""><h4></h4><p></p>`:'<h4>???</h4><p>עוד לא תפסת אותה. המשיכו לחפש בפארק!</p>';
+    if(k){d.querySelector('h4').textContent=t.q;d.querySelector('p').textContent=t.all?t.a.join(' · '):'התשובה: '+t.a[0]}
+    d.classList.add('on');$('dex').scrollTo({top:0,behavior:'smooth'})}
+  else d.classList.remove('on');
+  $('dex').classList.add('on');
+}
+$('grid').onclick=e=>{const b=e.target.closest('.card');if(b)dex(b.dataset.id)};
+$('db').onclick=()=>{if(S.name&&!busy)dex()};
+let rsArm=false;
+$('dc').onclick=()=>{$('dex').classList.remove('on');rsArm=false;$('rs').textContent='התחלה מחדש';busy=false;draw()};
+$('rs').onclick=()=>{
+  if(!rsArm){rsArm=true;$('rs').textContent='בטוח? לחצו שוב';return}
+  rsArm=false;$('rs').textContent='התחלה מחדש';S={name:'',caught:{},got:{},tries:{},done:false,start:0};save();
+  $('dex').classList.remove('on');$('nm').value='';$('start').classList.add('on');hud();
+};
+
+/* ---------- end ---------- */
+function showEnd(){
+  busy=true;$('ew').textContent=S.name;
+  $('er').innerHTML=T.map(t=>`<img src="${img(t.img)}" alt="" style="border:3px solid ${t.c}">`).join('');
+  $('end').classList.add('on');confetti();setTimeout(confetti,600);beep(523);setTimeout(()=>beep(659),150);setTimeout(()=>beep(784,.3),300);
+}
+$('ec').onclick=()=>{$('end').classList.remove('on');busy=false;draw()};
+
+/* ---------- start ---------- */
+$('go').onclick=()=>{
+  const v=$('nm').value.trim();if(!v){$('nm').focus();$('nm').placeholder='קודם כותבים שם :)';return}
+  S.name=v;if(!S.start)S.start=Date.now();save();hud();$('start').classList.remove('on');beep(523);beep(659,.15);busy=false;startGps();
+};
+$('nm').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+function boot(d){
+  let ls=null;try{ls=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+  const src=(d&&d.name!==undefined)?d:ls;if(src)S=Object.assign(S,src);S.got=S.got||{};S.tries=S.tries||{};
+  hud();
+  if(S.name){$('start').classList.remove('on');busy=false;startGps()}
+}
+if(TEST)window.__t={biraAttack,showEnd,dex,battle,T};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
