@@ -27,8 +27,20 @@ header h1 small{display:block;font-size:13px;font-weight:400;opacity:.85}
 #gps{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:500;background:var(--red);color:#fff;border-radius:12px;padding:2px 12px;font-weight:600;font-size:14px;white-space:nowrap}
 #gps:empty{display:none}
 .pmk{background:none;border:0}
-.pmk .ph{width:58px;height:58px;border-radius:50%;background-size:cover;background-position:center;border:4px solid var(--c,#fff);box-shadow:0 4px 0 rgba(0,0,0,.25);animation:bob 1.6s ease-in-out infinite}
-.pmk.near .ph{outline:5px solid #3ddc5a;outline-offset:2px}
+.pmk .ph{position:relative;width:40px;height:40px;border-radius:50%;background-size:cover;background-position:center;border:3px solid var(--c,#fff);box-shadow:0 3px 0 rgba(0,0,0,.25);animation:bob 1.6s ease-in-out infinite}
+.pmk.near .ph{outline:4px solid #3ddc5a;outline-offset:2px}
+.pmk .ph b{position:absolute;top:-8px;right:-8px;width:20px;height:20px;border-radius:50%;font:900 13px/20px system-ui;text-align:center;color:#fff;border:2px solid #fff}
+.pmk.need .ph{box-shadow:0 0 0 3px var(--gold),0 0 14px 4px rgba(255,201,74,.8)}
+.pmk.need .ph b{background:var(--red)}
+.pmk.own .ph{filter:grayscale(1) brightness(.85);opacity:.75;animation:none}
+.pmk.own .ph b{background:#2a9d4a}
+header .hb{width:40px;height:40px;border-radius:50%;background:var(--gold);color:var(--ink);font:900 22px/40px system-ui;box-shadow:0 3px 0 #c79400}
+#help{background:var(--paws),linear-gradient(#0d1b4f,#132a7a);color:#fff;justify-content:flex-start}
+#help h3{font-size:26px;margin:8px 0 10px;color:var(--gold)}
+#help ol{text-align:right;max-width:380px;margin:0 0 14px;padding:14px 34px 14px 14px;background:rgba(255,255,255,.1);border-radius:18px;font-size:16px;line-height:1.45}
+#help li{margin-bottom:8px}
+#help .btn{flex:none;width:min(100%,320px)}
+#help .lg{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle;border:2px solid #fff}
 .pmk.leg .ph{box-shadow:0 0 18px 6px var(--gold)}
 .pmk .dot{display:block;width:18px;height:18px;margin:24px;border-radius:50%;background:var(--blue);border:3px solid #fff;opacity:.7}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
@@ -127,6 +139,7 @@ footer{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-
   <header>
     <h1><img class="hlogo" src="img/logo-s.png" alt="Biramon!"><small id="hi"></small></h1>
     <span class="pill" id="cnt">0</span>
+    <button class="hb" id="hb" aria-label="עזרה">?</button>
   </header>
   <div id="field"><div id="map"></div><div id="gps"></div></div>
   <footer>
@@ -144,6 +157,20 @@ footer{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-
     </div>
     <input id="nm" maxlength="16" placeholder="איך קוראים לך?" autocomplete="off">
     <button class="btn" id="go">צאו לציד</button>
+  </div>
+
+  <div class="ov" id="help">
+    <img class="logo" src="img/logo-s.png" alt="Biramon!" style="width:150px">
+    <h3>איך משחקים?</h3>
+    <ol>
+      <li><b>הולכים בפארק השחר.</b> במפה מופיעות תמונות של נוה, והן מתחלפות כל 2 דקות.</li>
+      <li><span class="lg" style="background:var(--red);box-shadow:0 0 8px 2px var(--gold)"></span> <b>זוהר זהב עם !</b> = תמונה שעוד חסרה לכם. <span class="lg" style="background:#2a9d4a"></span> <b>אפור עם ✓</b> = כבר תפסתם.</li>
+      <li><b>מתקרבים לתמונה</b> עד שהיא מוקפת בירוק (כ-20 מטר), ולוחצים עליה.</li>
+      <li><b>עונים נכון על השאלה</b> והתמונה נכנסת לנוה-דקס. טעיתם? התמונה בורחת, ומחכים שתופיע שוב.</li>
+      <li><b>זהירות, בירה!</b> לפעמים היא תוקפת ומנסה לגנוב תמונה. עונים על השאלה או לוחצים עליה מהר כדי להציל אותה.</li>
+      <li><b>אספתם את כל 12?</b> מראים את מסך הסיום ומקבלים פרס!</li>
+    </ol>
+    <button class="btn" id="hc">הבנתי, יוצאים לציד!</button>
   </div>
 
   <div class="ov" id="battle">
@@ -274,7 +301,7 @@ function state(){
     return {i,p,t:S.got[key]?null:t,key,left:SLOT-(Date.now()%SLOT)};
   });
 }
-const icon=(html,cls)=>L.divIcon({html,className:'pmk '+cls,iconSize:[66,66],iconAnchor:[33,33]});
+const icon=(html,cls)=>L.divIcon({html,className:'pmk '+cls,iconSize:[48,48],iconAnchor:[24,24]});
 function initMap(){
   if(map||!window.L)return;
   map=L.map('map',{zoomControl:false}).fitBounds(POINTS.map(p=>[p.lat,p.lng]),{padding:[45,45]});
@@ -288,8 +315,9 @@ function draw(){
   const st=state();
   st.forEach(s=>{
     const near=me&&dist(me,s.p)<=RADIUS;
-    const html=s.t?`<div class="ph" style="background-image:url(${img(s.t.img)});--c:${s.t.c}"></div>`:'<span class="dot"></span>';
-    const cls=near?'near':'';
+    const own=s.t&&S.caught[s.t.id];
+    const html=s.t?`<div class="ph" style="background-image:url(${img(s.t.img)});--c:${s.t.c}"><b>${own?'✓':'!'}</b></div>`:'<span class="dot"></span>';
+    const cls=(near?'near ':'')+(s.t?(own?'own':'need'):'');
     if(!mks[s.i]){mks[s.i]=L.marker([s.p.lat,s.p.lng],{icon:icon(html,cls)}).addTo(map);mks[s.i].on('click',()=>tap(s.i))}
     else if(mks[s.i]._h!==html+cls)mks[s.i].setIcon(icon(html,cls));
     mks[s.i]._h=html+cls;
@@ -318,7 +346,8 @@ function onPos(p){
   draw();
 }
 function onErr(e){$('gps').textContent=e.code===1?'צריך לאשר גישה למיקום בהגדרות':'מחפש מיקום... צאו לשטח פתוח'}
-function startGps(){initMap();if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});else onErr({code:2})}
+let gpsOn=false;
+function startGps(){if(gpsOn)return;gpsOn=true;initMap();if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});else onErr({code:2})}
 
 /* ---------- battle ---------- */
 function battle(t,key){
@@ -414,8 +443,10 @@ $('ec').onclick=()=>{$('end').classList.remove('on');busy=false;draw()};
 /* ---------- start ---------- */
 $('go').onclick=()=>{
   const v=$('nm').value.trim();if(!v){$('nm').focus();$('nm').placeholder='קודם כותבים שם :)';return}
-  S.name=v;if(!S.start)S.start=Date.now();save();hud();$('start').classList.remove('on');beep(523);beep(659,.15);busy=false;startGps();
+  S.name=v;if(!S.start)S.start=Date.now();save();hud();$('start').classList.remove('on');beep(523);beep(659,.15);$('help').classList.add('on');busy=true;
 };
+$('hb').onclick=()=>{busy=true;$('help').classList.add('on')};
+$('hc').onclick=()=>{$('help').classList.remove('on');busy=false;startGps();draw()};
 $('nm').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 function boot(d){
   let ls=null;try{ls=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
