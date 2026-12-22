@@ -163,7 +163,9 @@ footer{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-
     <img class="logo" src="img/logo-s.png" alt="Biramon!" style="width:150px">
     <h3>איך משחקים?</h3>
     <ol>
-      <li><b>הולכים בפארק השחר.</b> במפה מופיעות תמונות של נוה, והן מתחלפות כל 2 דקות.</li>
+      <li><b>הולכים בפארק השחר.</b> במפה יש 6 נקודות, ובכל אחת מחכה תמונה של נוה.</li>
+      <li><b>כולם רואים את אותן תמונות באותם מקומות.</b> תפסתם תמונה? היא נעלמת אצלכם, ומחכים שתופיע מחדש.</li>
+      <li><b>כל 2 דקות מתחלף סבב</b> ומופיעות 6 תמונות אחרות. אין כרגע תמונה שחסרה לכם? מחכים לסבב הבא.</li>
       <li><span class="lg" style="background:var(--red);box-shadow:0 0 8px 2px var(--gold)"></span> <b>זוהר זהב עם !</b> = תמונה שעוד חסרה לכם. <span class="lg" style="background:#2a9d4a"></span> <b>אפור עם ✓</b> = כבר תפסתם.</li>
       <li><b>מתקרבים לתמונה</b> עד שהיא מוקפת בירוק (כ-20 מטר), ולוחצים עליה.</li>
       <li><b>עונים נכון על השאלה</b> והתמונה נכנסת לנוה-דקס. טעיתם? התמונה בורחת, ומחכים שתופיע שוב.</li>
@@ -254,12 +256,12 @@ const BQ=[
 const TAPS=15;
 
 /* ---------- game config ---------- */
+// 6 spots, all at least ~79 m apart (picked from Ben's 10)
 const POINTS=[
- [32.1544247,34.8928111,'אנדרטה'],[32.1542711,34.8922891,'כניסה לספריה'],[32.1543395,34.8916903,'מאחורי הספריה'],
- [32.1539566,34.8910882,'משעול הגפנים'],[32.1536299,34.8919270,'הכניסה מהדרור'],[32.1536523,34.8924789,'כיכר'],
- [32.1532773,34.8927317,'מתחם כושר'],[32.1526693,34.8925563,'הקצה הדרומי'],[32.1528456,34.8912514,'שביל מסתורי'],
- [32.1521385,34.8913229,'הדרך לצופים']].map(([lat,lng,name])=>({lat,lng,name}));
-const RADIUS=22,SLOT=2*60*1000,ACTIVE=6,BIRA_P=.22;
+ [32.1544247,34.8928111,'אנדרטה'],[32.1543395,34.8916903,'מאחורי הספריה'],[32.1536523,34.8924789,'כיכר'],
+ [32.1526693,34.8925563,'הקצה הדרומי'],[32.1528456,34.8912514,'שביל מסתורי'],[32.1521385,34.8913229,'הדרך לצופים']
+].map(([lat,lng,name])=>({lat,lng,name}));
+const RADIUS=22,SLOT=2*60*1000,BIRA_P=.22;
 const TEST=/[?&]test/.test(location.search); // ?test: tap the map to move yourself
 
 /* ---------- state ---------- */
@@ -293,10 +295,10 @@ const slotNow=()=>Math.floor(Date.now()/SLOT);
 function dist(a,b){const R=6371000,t=Math.PI/180,dl=(b.lat-a.lat)*t,dg=(b.lng-a.lng)*t,x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 // same schedule on every phone: everyone sees the same tribe at the same point
 function state(){
-  const slot=slotNow(),order=POINTS.map((_,i)=>[i,hash(slot,i)]).sort((a,b)=>a[1]-b[1]).slice(0,ACTIVE).map(x=>x[0]);
+  // two groups of 6 cards take turns each slot; inside the group the cards are shuffled across the 6 spots
+  const slot=slotNow(),g=slot%2,grp=T.slice(g*6,g*6+6),order=grp.map((t,k)=>[t,hash(slot,k)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   return POINTS.map((p,i)=>{
-    let t=null;const k=order.indexOf(i);
-    if(k>=0)t=T[Math.floor(hash(slot,i+77)*N)];
+    const t=order[i];
     const key=slot+':'+i;
     return {i,p,t:S.got[key]?null:t,key,left:SLOT-(Date.now()%SLOT)};
   });
