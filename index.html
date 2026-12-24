@@ -136,6 +136,9 @@ footer{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-
 .conf{position:absolute;width:10px;height:14px;top:35%;left:50%;z-index:1050;pointer-events:none;animation:conf 1.2s ease-out forwards}
 @keyframes conf{to{transform:translate(var(--x),var(--y)) rotate(720deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+.exit{display:none}.hub .exit{display:block}.hub button.ico.exit{display:grid}
+header .ico{width:40px;height:40px;border-radius:50%;background:#fff;color:var(--ink);place-items:center;box-shadow:0 3px 0 #b9c3e8}
+#start .exit,#end .exit{margin-top:12px;flex:none;width:min(100%,320px)}
 </style>
 </head>
 <body>
@@ -144,6 +147,7 @@ footer{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-
     <h1><img class="hlogo" src="img/logo-s.png" alt="Biramon!"><small id="hi"></small></h1>
     <span class="pill" id="cnt">0</span>
     <button class="hb" id="hb" aria-label="עזרה">?</button>
+    <button class="ico exit" aria-label="יציאה למסך הראשי"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6"/></svg></button>
   </header>
   <div id="field"><div id="map"></div><div id="gps"></div></div>
   <footer>
@@ -161,6 +165,7 @@ footer{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-
     </div>
     <input id="nm" maxlength="16" placeholder="איך קוראים לך?" autocomplete="off">
     <button class="btn" id="go">צאו לציד</button>
+    <button class="btn alt exit">יציאה למסך הראשי</button>
   </div>
 
   <div class="ov" id="help">
@@ -225,6 +230,7 @@ footer{display:flex;gap:10px;padding:10px 12px;padding-bottom:max(10px,env(safe-
       <div class="prize">הראו את המסך הזה וקבלו פרס!</div>
     </div><div class="shine"></div></div>
     <div class="arow"><button class="btn" id="ec">חזרה למפה</button></div>
+    <button class="btn alt exit">יציאה למסך הראשי</button>
   </div>
 
   <div id="toast"></div>
@@ -279,13 +285,17 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 window.claude?.hot?.snapshot?.(()=>S);
 const nCaught=()=>T.filter(t=>S.caught[t.id]).length;
 
+// ---- חיבור למסך הראשי (רק כשהמשחק נפתח מתוכו)
+let hub=false;const tell=(t,o)=>{if(parent!==window)parent.postMessage({nave:t,...o},'*')};
+addEventListener('message',e=>{if(e.source!==parent||e.data?.nave!=='welcome')return;hub=true;document.body.classList.add('hub');if(!$('nm').value)$('nm').value=(e.data.name||'').slice(0,16);hud()});
+document.querySelectorAll('.exit').forEach(b=>b.onclick=()=>tell('exit'));tell('hello');
 /* ---------- helpers ---------- */
 const img=id=>`img/${id}.jpg`;
 let tt;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)}
 let ac;function beep(f,d=.12,type='sine'){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function confetti(){for(let i=0;i<28;i++){const c=document.createElement('i');c.className='conf';c.style.background=['#ff4d5e','#ffc94a','#fff','#5b7cff','#3ddc5a'][i%5];c.style.setProperty('--x',(Math.random()*360-180)+'px');c.style.setProperty('--y',(Math.random()*-320+80)+'px');$('app').appendChild(c);setTimeout(()=>c.remove(),1300)}}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function hud(){const n=nCaught();$('cnt').textContent=`${n}/${N}`;$('pb').style.width=(n/N*100)+'%';$('hi').textContent=S.name?`הצייד/ת: ${S.name}`:''}
+function hud(){const n=nCaught();if(n)tell('score',{game:'biramon',pts:n>=N?200:n*16});$('cnt').textContent=`${n}/${N}`;$('pb').style.width=(n/N*100)+'%';$('hi').textContent=S.name?`הצייד/ת: ${S.name}`:''}
 // renders a question into box; done(ok) is called once
 function ask([q,opts],box,done){
   const right=opts[0];
